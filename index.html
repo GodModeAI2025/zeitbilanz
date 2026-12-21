@@ -1,0 +1,2802 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Zeitbilanz · Zeiterfassung</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23392d70'/%3E%3Cpath d='M9 10H30L10 30H31' stroke='%23ffe28e' stroke-width='5' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      :root {
+        color-scheme: light;
+        --bg: #f7f6f2;
+        --paper: #fff;
+        --fg: #211e39;
+        --sub: #635f72;
+        --line: #dedde4;
+        --soft: #efedfa;
+        --brand: #523ca3;
+        --accent: #443389;
+        --bad: #a33822;
+        --good: #00694e;
+        --shadow: 0 6px 24px #2c244508;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #17161e;
+          --paper: #24232e;
+          --fg: #f7f5ff;
+          --sub: #c0bdcf;
+          --line: #444150;
+          --soft: #383153;
+          --brand: #c4b8ff;
+          --accent: #5d48b5;
+          --bad: #ff9e92;
+          --good: #73dcbc;
+        }
+      }
+      body {
+        margin: 0 auto;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          1rem/1.45 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+      }
+      button,
+      input,
+      textarea,
+      select,
+      a {
+        font: inherit;
+        color: inherit;
+        max-width: 100%;
+        border-radius: 12px;
+      }
+      button,
+      a {
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 10px 15px;
+        min-height: 44px;
+        background: var(--soft);
+        border: 0;
+        font-weight: 600;
+        font-size: 0.92rem;
+        color: var(--brand);
+        transition:
+          transform 0.16s,
+          background-color 0.16s;
+      }
+      button:hover,
+      a:hover {
+        filter: brightness(0.94);
+        box-shadow: inset 0 0 0 1px currentColor;
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      button:disabled,
+      select:disabled,
+      input:disabled {
+        cursor: default;
+        opacity: 0.65;
+      }
+      button.ghost,
+      a {
+        background: transparent;
+        color: var(--sub);
+      }
+      button.icon {
+        padding: 9px;
+        min-width: 44px;
+      }
+      button.main {
+        background: var(--accent);
+        color: white;
+      }
+      button.danger,
+      .error {
+        color: var(--bad);
+      }
+      :focus-visible {
+        outline: 3px solid #2284e3;
+        outline-offset: 3px;
+      }
+      svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+        vertical-align: middle;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 10px 11px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        min-height: 45px;
+        font-size: 1rem;
+      }
+      select {
+        appearance: none;
+        padding-right: 30px;
+        background-image:
+          linear-gradient(45deg, transparent 50%, currentColor 50%),
+          linear-gradient(135deg, currentColor 50%, transparent 50%);
+        background-size: 6px 6px;
+        background-position:
+          calc(100% - 15px) center,
+          calc(100% - 9px) center;
+        background-repeat: no-repeat;
+      }
+      input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        min-height: auto;
+        accent-color: var(--accent);
+        margin: 0;
+        flex-shrink: 0;
+      }
+      label {
+        display: grid;
+        align-content: start;
+        gap: 5px;
+        font-weight: 500;
+        font-size: 0.89rem;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 6px;
+        cursor: pointer;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.65rem, 3vw, 2.1rem);
+        letter-spacing: -0.04em;
+      }
+      h2 {
+        font-size: 1.28rem;
+        letter-spacing: -0.03em;
+      }
+      h3 {
+        font-size: 1rem;
+      }
+      small,
+      .small {
+        font-size: 0.865rem;
+        color: var(--sub);
+        font-weight: 400;
+      }
+      strong {
+        font-weight: 650;
+      }
+      .row,
+      .split,
+      .brand,
+      nav,
+      header,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .split,
+      header,
+      footer {
+        justify-content: space-between;
+      }
+      .stack {
+        display: grid;
+        gap: 16px;
+        align-content: start;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .wide {
+        grid-column: 1/-1;
+      }
+      body > header,
+      main,
+      footer,
+      #mode,
+      #warning {
+        width: min(1160px, 93%);
+        margin: auto;
+      }
+      body > header {
+        padding: 21px 0;
+      }
+      .brand {
+        font-size: 1.25rem;
+        font-weight: 760;
+        letter-spacing: -0.045em;
+        gap: 9px;
+      }
+      .brand svg {
+        height: 39px;
+        width: 39px;
+      }
+      nav {
+        gap: 4px;
+        padding: 4px;
+        background: var(--paper);
+        border-radius: 16px;
+        box-shadow: 0 1px 5px #2718620b;
+      }
+      nav button {
+        background: transparent;
+        color: var(--sub);
+      }
+      nav .active {
+        background: var(--soft);
+        color: var(--brand);
+      }
+      footer {
+        margin-top: 22px;
+        border-top: 1px solid var(--line);
+        padding: 16px 0 30px;
+      }
+      #mode:not(:empty),
+      #warning:not(:empty) {
+        padding: 8px 14px;
+        border: 1px solid var(--brand);
+        border-radius: 14px;
+        margin-bottom: 14px;
+        background: var(--soft);
+      }
+      main {
+        display: grid;
+        gap: 24px;
+      }
+      .box {
+        padding: 22px 24px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+      }
+      .timer {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        padding: 32px 38px;
+        border-radius: 26px;
+        background: linear-gradient(112deg, #fff1bc, #ffe298 65%, #ffcd85);
+        color: #281c4b;
+        display: grid;
+        gap: 25px;
+        align-items: center;
+        grid-template-columns: 1.35fr 1fr;
+      }
+      .timer .art {
+        position: absolute;
+        inset: auto -12px -24px auto;
+        width: 400px;
+        height: 310px;
+        z-index: -1;
+        pointer-events: none;
+      }
+      .timer input,
+      .timer select,
+      .timer .check,
+      .timer button:not(.main) {
+        background-color: #fffaf0db;
+        color: #302447;
+        border-color: #785d3626;
+        color-scheme: light;
+      }
+      .timer input#what {
+        background: transparent;
+        padding: 0 0 8px;
+        border: 0;
+        border-bottom: 1px solid #3429584f;
+        border-radius: 0;
+        font-size: clamp(1.28rem, 2.2vw, 1.77rem);
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      #what::placeholder {
+        color: #594a60;
+        opacity: 1;
+      }
+      .timer .check {
+        min-width: 145px;
+        border-radius: 12px;
+        padding: 0 10px;
+      }
+      .timer select {
+        width: auto;
+        flex: 1;
+        min-width: 125px;
+      }
+      .timer .stack {
+        gap: 20px;
+      }
+      .eyebrow {
+        font-size: 0.765rem;
+        font-weight: 720;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+      }
+      .clock {
+        font-size: clamp(2.4rem, 5.3vw, 4.35rem);
+        line-height: 1.1;
+        letter-spacing: -0.055em;
+        font-weight: 620;
+        font-variant-numeric: tabular-nums;
+      }
+      .dial {
+        justify-items: center;
+      }
+      .dial .row {
+        justify-content: center;
+      }
+      .dial .main {
+        font-size: 1.03rem;
+        padding: 13px 27px;
+        background: #302355;
+        border-radius: 100px;
+      }
+      .live {
+        height: 10px;
+        width: 10px;
+        border: 2px solid currentColor;
+        border-radius: 100%;
+      }
+      .on {
+        background: #087753;
+        border-color: #087753;
+        animation: beat 2.2s ease-in-out infinite;
+      }
+      @keyframes beat {
+        50% {
+          box-shadow: 0 0 0 6px #08775328;
+        }
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 1.8fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      .book {
+        padding: 14px 22px 18px;
+      }
+      .day {
+        width: auto;
+      }
+      .week {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+      }
+      .week button {
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        background: transparent;
+        color: var(--sub);
+        padding: 9px 0;
+        font-weight: 500;
+        font-size: 0.82rem;
+      }
+      .week strong {
+        font-size: 1rem;
+        color: var(--fg);
+      }
+      .week .active {
+        background: var(--soft);
+        color: var(--brand);
+        box-shadow: inset 0 0 0 1px var(--brand);
+      }
+      .bar {
+        background: var(--line);
+        height: 7px;
+        border-radius: 5px;
+        overflow: hidden;
+        width: 100%;
+      }
+      .bar span {
+        display: block;
+        height: 100%;
+        background: var(--brand);
+        border-radius: 5px;
+      }
+      .week .bar {
+        width: 60%;
+        height: 4px;
+      }
+      .item {
+        border-top: 1px solid var(--line);
+        padding: 13px 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .item:last-child {
+        padding-bottom: 0;
+      }
+      .item .grow {
+        flex: 1 1 125px;
+        display: grid;
+        gap: 4px;
+      }
+      .rail {
+        background: var(--brand);
+        width: 5px;
+        min-height: 40px;
+        border-radius: 4px;
+        flex: none;
+      }
+      .num {
+        text-align: right;
+      }
+      .item strong {
+        display: block;
+      }
+      .item .row {
+        gap: 4px;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(138px, 100%), 1fr));
+        gap: 16px;
+      }
+      .metrics strong,
+      .big {
+        display: block;
+        font-size: 1.45rem;
+        font-weight: 650;
+        letter-spacing: -0.035em;
+      }
+      .pos {
+        color: var(--good);
+      }
+      .neg {
+        color: var(--bad);
+      }
+      .pill {
+        display: inline-block;
+        background: var(--soft);
+        color: var(--brand);
+        padding: 5px 9px;
+        border-radius: 10px;
+        font-size: 0.82rem;
+      }
+      .empty {
+        padding: 24px 6px;
+        text-align: center;
+        justify-items: center;
+        gap: 10px;
+      }
+      .empty svg {
+        width: 104px;
+        height: 68px;
+      }
+      .filters {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
+      }
+      details {
+        border-top: 1px solid var(--line);
+        padding: 10px 0;
+      }
+      summary {
+        cursor: pointer;
+        padding: 7px 0;
+        font-weight: 600;
+      }
+      details p {
+        margin: 8px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.91rem;
+        text-align: right;
+      }
+      td,
+      th {
+        padding: 13px 6px;
+        border-bottom: 1px solid var(--line);
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      th {
+        font-size: 0.81rem;
+        color: var(--sub);
+      }
+      dialog {
+        background: var(--paper);
+        color: var(--fg);
+        border: 1px solid var(--line);
+        padding: 22px;
+        border-radius: 22px;
+        width: min(550px, 96%);
+        max-height: 92dvh;
+        box-shadow: 0 20px 70px #100f2950;
+      }
+      dialog::backdrop {
+        background: #13102777;
+      }
+      dialog .stack {
+        gap: 13px;
+      }
+      #toast {
+        position: fixed;
+        bottom: 22px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--fg);
+        color: var(--bg);
+        border-radius: 12px;
+        padding: 12px 20px;
+        box-shadow: var(--shadow);
+        width: max-content;
+        max-width: 95%;
+        pointer-events: none;
+      }
+      #toast:empty,
+      .error:empty,
+      [hidden],
+      .print {
+        display: none !important;
+      }
+      @media (max-width: 980px) {
+        .cols {
+          grid-template-columns: 1fr;
+        }
+        body > header {
+          gap: 14px;
+          padding: 14px 0;
+        }
+        nav {
+          order: 3;
+          flex: 1 0 100%;
+          justify-content: space-between;
+        }
+        nav button {
+          flex: 1;
+        }
+        .timer {
+          padding: 25px;
+          grid-template-columns: 1fr 1fr;
+        }
+        .timer select {
+          flex-basis: 60%;
+        }
+      }
+      @media (max-width: 740px) {
+        .timer {
+          grid-template-columns: 1fr;
+          gap: 19px;
+          padding: 21px;
+        }
+        .timer .art {
+          opacity: 0.62;
+          bottom: -62px;
+        }
+        .timer .stack {
+          gap: 12px;
+        }
+        .clock {
+          font-size: 3.05rem;
+        }
+        main {
+          gap: 16px;
+        }
+        nav button {
+          font-size: 0.8rem;
+          padding: 7px 3px;
+          display: grid;
+          gap: 4px;
+          justify-items: center;
+        }
+        .box {
+          padding: 16px;
+        }
+        .item {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .item .row {
+          margin-left: auto;
+        }
+        .item .grow {
+          flex-basis: 40%;
+        }
+        .day {
+          width: 100%;
+        }
+        table,
+        tbody,
+        tr,
+        td {
+          display: block;
+        }
+        thead {
+          display: none;
+        }
+        tr {
+          margin-top: 16px;
+        }
+        td {
+          padding: 5px 0;
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 10px;
+        }
+        td:before {
+          content: attr(data-label);
+          font-size: 0.8rem;
+          color: var(--sub);
+        }
+        td:first-child {
+          font-weight: 650;
+          text-align: right;
+        }
+        .row,
+        .split {
+          gap: 7px;
+        }
+      }
+      @media (max-width: 480px) {
+        body > header,
+        main,
+        footer,
+        #mode,
+        #warning {
+          width: 94%;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .timer select {
+          flex-basis: 65%;
+        }
+        .timer .check {
+          flex: 1 0 145px;
+        }
+        .timer {
+          padding: 18px 15px;
+        }
+        .brand {
+          font-size: 1.1rem;
+        }
+        .box {
+          padding: 14px;
+        }
+        .book .item .grow {
+          flex-basis: 48%;
+        }
+        nav {
+          gap: 0;
+          padding: 3px;
+        }
+        nav button {
+          padding-inline: 1px;
+          font-size: 0.74rem;
+          white-space: nowrap;
+        }
+      }
+      @media (max-height: 430px) and (min-width: 600px) {
+        body > header {
+          gap: 4px;
+          padding-block: 6px;
+        }
+        nav {
+          order: initial;
+          flex: 0 1 57%;
+          padding: 0;
+        }
+        nav button {
+          display: flex;
+          font-size: 0.81rem;
+        }
+        nav button svg {
+          display: none;
+        }
+        .brand {
+          font-size: 1rem;
+        }
+        .brand svg {
+          width: 30px;
+          height: 30px;
+        }
+        .timer {
+          grid-template-columns: 1.55fr 1fr;
+          padding: 16px;
+          gap: 12px;
+        }
+        .timer .stack {
+          gap: 10px;
+        }
+        .timer .clock {
+          font-size: 2.5rem;
+        }
+        .timer select {
+          flex-basis: 58%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+          animation: none !important;
+        }
+      }
+      @media (prefers-contrast: more) {
+        :root {
+          --sub: var(--fg);
+          --line: var(--fg);
+        }
+        button,
+        .timer,
+        .check {
+          border: 1px solid currentColor;
+        }
+        .art {
+          display: none;
+        }
+      }
+      @media print {
+        @page {
+          size: landscape;
+          margin: 12mm;
+        }
+        :root {
+          color-scheme: light;
+          --bg: white;
+          --paper: white;
+          --fg: black;
+          --sub: #333;
+          --line: #ccc;
+        }
+        body > header,
+        footer,
+        button,
+        dialog,
+        .filters,
+        #toast,
+        #warning,
+        .noprint,
+        #mode,
+        nav {
+          display: none !important;
+        }
+        .print {
+          display: block !important;
+        }
+        main {
+          width: 100%;
+          gap: 10px;
+        }
+        .box {
+          padding: 8px;
+          border: none;
+          box-shadow: none;
+        }
+        .metrics {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        main,
+        .box {
+          display: block;
+        }
+        .item {
+          padding: 7px 0;
+        }
+        h2 {
+          break-after: avoid;
+        }
+        .box {
+          break-inside: auto;
+        }
+        tr,
+        .item {
+          break-inside: avoid;
+        }
+        table {
+          display: table;
+          font-size: 10pt;
+        }
+        thead {
+          display: table-header-group;
+        }
+        tbody {
+          display: table-row-group;
+        }
+        tr {
+          display: table-row;
+        }
+        td {
+          display: table-cell;
+        }
+        td:before {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#392d70" />
+          <path
+            d="M10 10H30L10 30H30"
+            stroke="#ffe28e"
+            stroke-width="4.5"
+            stroke-linejoin="round"
+            fill="none"
+          />
+          <circle cx="29" cy="21" r="3" fill="white" /></svg
+        >Zeitbilanz
+      </div>
+      <nav aria-label="Ansichten"></nav>
+      <div class="row" id="tools"></div>
+    </header>
+    <div id="mode"></div>
+    <div id="warning" role="alert"></div>
+    <main>
+      <p>Lokalen Speicher öffnen …</p>
+      <noscript>Bitte JavaScript erlauben.</noscript>
+    </main>
+    <footer>
+      <span id="status" class="small"></span
+      ><a
+        href="https://github.com/GodModeAI2025/zeitbilanz"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Zeitbilanz auf GitHub (privat)"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M9 21v-3c-3 1-4-1-5-2m5 5c0-2-1-4 1-5-4 0-7-2-7-6q0-2 2-4l0-4 4 2q3-1 6 0l4-2v4q2 2 2 4c0 4-3 6-7 6 2 1 1 3 1 5"
+          /></svg
+        >GitHub</a
+      >
+    </footer>
+    <dialog aria-labelledby="modalName"></dialog>
+    <div id="toast" role="status"></div>
+    <script>
+      "use strict";
+
+      const $ = (q) => document.querySelector(q),
+        main = $("main"),
+        dlg = $("dialog");
+      const esc = (x) =>
+        String(x ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      const uid = () => crypto.randomUUID(),
+        now = () => Math.floor(Date.now() / 1000),
+        pad = (n) => String(n).padStart(2, "0");
+      const date = (t) => new Date(t * 1000),
+        key = (d) =>
+          `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      const today = () => key(new Date()),
+        midnight = (k) => +new Date(k + "T00:00:00") / 1000;
+      function shift(k, n) {
+        let d = new Date(k + "T12:00:00");
+        d.setDate(d.getDate() + n);
+        return key(d);
+      }
+      const monday = (k) => shift(k, -((date(midnight(k)).getDay() + 6) % 7));
+      const dayText = (k) =>
+        date(midnight(k)).toLocaleDateString("de-DE", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        });
+      const hm = (t) =>
+        `${pad(date(t).getHours())}:${pad(date(t).getMinutes())}:${pad(date(t).getSeconds())}`;
+      const duration = (t) =>
+        `${pad(Math.floor(t / 3600))}:${pad(Math.floor((t % 3600) / 60))}:${pad(t % 60)}`;
+      const displayTime = (t) =>
+        key(date(t)).split("-").reverse().join(".") + " " + hm(t);
+      const stamp = (t) => key(date(t)) + "T" + hm(t);
+      const zone = (t) => {
+        let m = -date(t).getTimezoneOffset();
+        return (
+          (m >= 0 ? "+" : "-") +
+          pad(Math.floor(Math.abs(m) / 60)) +
+          ":" +
+          pad(Math.abs(m) % 60)
+        );
+      };
+      function localTime(v, late) {
+        const t = +new Date(v) / 1000;
+        check(
+          Number.isInteger(t) && stamp(t) === (v.length === 16 ? v + ":00" : v),
+          "Ungültige Ortszeit. Bitte die Zeitumstellung beachten.",
+        );
+        const delta =
+          (date(t + 86400).getTimezoneOffset() - date(t).getTimezoneOffset()) *
+          60;
+        return late && delta > 0 && stamp(t + delta) === stamp(t)
+          ? t + delta
+          : t;
+      }
+      const euro = new Intl.NumberFormat("de-DE", {
+          style: "currency",
+          currency: "EUR",
+        }),
+        cash = (c) => euro.format(c / 100);
+      const pct = (n, d) =>
+        d
+          ? ((n / d) * 100).toLocaleString("de-DE", {
+              maximumFractionDigits: 1,
+            }) + " %"
+          : "–";
+      const cents = (v) => {
+        check(
+          /^\d{1,8}([.,]\d{1,2})?$/.test(v),
+          "Betrag in Euro mit höchstens zwei Nachkommastellen eingeben.",
+        );
+        return Math.round(Number(v.replace(",", ".")) * 100);
+      };
+      const charge = (seconds, rate) =>
+        Number((BigInt(seconds) * BigInt(rate) + 1800n) / 3600n);
+      function check(ok, msg = "Die Datei enthält ungültige Daten.") {
+        if (!ok) throw Error(msg);
+      }
+      const isDate = (v) =>
+        typeof v === "string" &&
+        /^(19|20)\d\d-\d\d-\d\d$/.test(v) &&
+        key(new Date(v + "T12:00:00")) === v;
+      const str = (v, n = 240) =>
+          typeof v === "string" && v.length <= n && !v.includes("\0"),
+        named = (v) => str(v) && !!v.trim();
+      const onlyKeys = (x, allowed) =>
+        check(
+          x &&
+            typeof x === "object" &&
+            !Array.isArray(x) &&
+            Object.keys(x).every((k) => allowed.split(" ").includes(k)),
+          "Unbekannte Felder in der Sicherung.",
+        );
+      const flag = (v) => typeof v === "boolean",
+        integer = (v, m = 9999999999) =>
+          Number.isSafeInteger(v) && v >= 0 && v <= m;
+      const by = (list, id) => list.find((x) => x.id === id);
+      const blank = () => ({
+        currency: "EUR",
+        clients: [],
+        projects: [],
+        people: [{ id: "me", name: "Ich", team: "", cost: 0, capacity: 8 }],
+        tasks: [],
+        entries: [],
+        timer: null,
+      });
+      const BFORMAT = "zeitbilanz/1",
+        TFORMAT = "arbeitsschritte/1";
+      function taskList(file) {
+        check(
+          file?.format === TFORMAT && Array.isArray(file.tasks),
+          "Erwartet wird eine Datei im Format arbeitsschritte/1.",
+        );
+        const seen = new Set();
+        return file.tasks.map((r) => {
+          check(
+            r && named(r.id) && named(r.title) && !seen.has(r.id),
+            "ID oder Titel fehlt, ist zu lang oder die ID ist doppelt.",
+          );
+          seen.add(r.id);
+          const {
+            id,
+            title,
+            notes = "",
+            due = "",
+            priority = 2,
+            durationMinutes = 30,
+            assignee = "",
+            project = "",
+            done = false,
+          } = r;
+          check(
+            str(notes, 50000) &&
+              (due === "" || isDate(due)) &&
+              integer(priority, 4) &&
+              priority > 0 &&
+              integer(durationMinutes, 10000000) &&
+              str(assignee) &&
+              str(project) &&
+              flag(done),
+            "Aufgabendaten prüfen. Datum, Priorität, Dauer oder Text ungültig.",
+          );
+          return {
+            id,
+            title,
+            notes,
+            due,
+            priority,
+            durationMinutes,
+            assignee,
+            project,
+            done,
+          };
+        });
+      }
+      function validate(s) {
+        onlyKeys(s, "currency clients people projects entries tasks timer");
+        check(
+          s?.currency === "EUR",
+          "Nur Sicherungen in EUR werden unterstützt.",
+        );
+        for (let k of ["clients", "people", "projects", "entries", "tasks"]) {
+          check(Array.isArray(s[k]));
+          let ids = new Set(),
+            names = new Set();
+          for (const x of s[k]) {
+            check(named(x?.id) && !ids.has(x.id), "Fehlende oder doppelte ID.");
+            ids.add(x.id);
+            if (["clients", "people", "projects"].includes(k)) {
+              onlyKeys(
+                x,
+                {
+                  clients: "id name",
+                  people: "id name team cost capacity",
+                  projects:
+                    "id name client rate fee bill budget fixed archived",
+                }[k],
+              );
+              check(
+                named(x.name) && !names.has(x.name.trim().toLowerCase()),
+                "Bitte einen eindeutigen Namen eingeben.",
+              );
+              names.add(x.name.trim().toLowerCase());
+            }
+          }
+        }
+        check(by(s.people, "me"));
+        for (const p of s.projects)
+          check(
+            (p.client === "" || by(s.clients, p.client)) &&
+              integer(p.rate, 99999999) &&
+              integer(p.fee) &&
+              integer(p.budget) &&
+              flag(p.archived) &&
+              flag(p.fixed) &&
+              flag(p.bill),
+          );
+        for (const p of s.people)
+          check(
+            str(p.team) &&
+              integer(p.cost, 99999999) &&
+              typeof p.capacity === "number" &&
+              p.capacity >= 0 &&
+              p.capacity <= 24,
+          );
+        s.tasks = taskList({ format: TFORMAT, tasks: s.tasks });
+        function fields(e) {
+          onlyKeys(
+            e,
+            "title project person rate cost tags task bill start " +
+              (e === s.timer ? "paused" : "end id"),
+          );
+          check(
+            named(e.title) &&
+              str(e.tags, 500) &&
+              by(s.people, e.person) &&
+              ((!e.project && e.project === "") || by(s.projects, e.project)) &&
+              (e.task === "" || by(s.tasks, e.task)) &&
+              flag(e.bill) &&
+              integer(e.rate, 99999999) &&
+              integer(e.cost, 99999999),
+            "Buchungsdaten oder Verweise ungültig.",
+          );
+          check(Number.isSafeInteger(e.start) && isDate(key(date(e.start))));
+        }
+        const ends = new Map();
+        for (const e of [...s.entries].sort((a, b) => a.start - b.start)) {
+          fields(e);
+          check(
+            Number.isSafeInteger(e.end) &&
+              e.end > e.start &&
+              isDate(key(date(e.end))),
+            "Das Ende muss nach dem Start liegen.",
+          );
+          check(
+            !(ends.get(e.person) > e.start),
+            "Überlappung für " +
+              by(s.people, e.person).name +
+              ". Bitte die Zeiten prüfen.",
+          );
+          ends.set(e.person, e.end);
+        }
+        if (s.timer !== null) {
+          const t = s.timer;
+          fields(t);
+          check(
+            flag(t.paused) && !by(s.projects, t.project)?.archived,
+            "Bitte zuerst den Timer beenden.",
+          );
+          check(
+            t.paused || !(ends.get(t.person) > t.start),
+            "Überlappung mit einem Timer oder einer späteren Buchung.",
+          );
+        }
+        check(
+          new Blob([JSON.stringify({ format: BFORMAT, data: s })]).size <=
+            16000000,
+          "Sicherung über 16 MB. Bitte Einträge reduzieren.",
+        );
+        return s;
+      }
+      function defaults(project = "", person = "me") {
+        const p = by(state.projects, project);
+        return {
+          project,
+          person,
+          bill: p?.bill ?? false,
+          rate: p?.fixed ? 0 : p?.rate || 0,
+          cost: by(state.people, person)?.cost || 0,
+        };
+      }
+      function example() {
+        const s = blank();
+        s.clients = [
+          { id: "cloud", name: "Wolkenwerft" },
+          { id: "fern", name: "Farnatelier" },
+        ];
+        s.people[0].cost = 3600;
+        s.people[0].team = "Studio";
+        s.people.push({
+          id: "team",
+          name: "Platz 2",
+          team: "Redaktion",
+          cost: 4200,
+          capacity: 6,
+        });
+        s.projects = [
+          ["h", "Hafenkarte", "cloud", 10500, 160000],
+          ["f", "Farbstudie", "fern", 0, 60000],
+          ["s", "Studio intern", "", 0, 0],
+        ].map(([id, name, client, rate, budget]) => ({
+          id,
+          name,
+          client,
+          rate,
+          budget,
+          bill: id !== "s",
+          fee: id === "f" ? 120000 : 0,
+          fixed: id === "f",
+          archived: false,
+        }));
+        s.tasks = taskList({
+          format: TFORMAT,
+          tasks: [
+            {
+              id: "blatt",
+              title: "Blattmuster auswählen",
+              project: "Farbstudie",
+              notes: "Zwei Varianten für das Cover.",
+              due: today(),
+              durationMinutes: 45,
+            },
+          ],
+        });
+        for (let i = 0; i < 5; i++) {
+          let end =
+            midnight(today()) +
+            Math.min(16 * 3600, now() - midnight(today()) - 120) -
+            i * 86400;
+          if (i) end = midnight(shift(today(), -i)) + 16 * 3600;
+          for (const [j, title, mins] of [
+            [0, "Illustrationen abstimmen", 95],
+            [2, "Wochenplanung", 35],
+            [1, "Farbpalette entwickeln", 80],
+            [0, "Seitenraster entwerfen", 105],
+          ]) {
+            let p = s.projects[j],
+              start = end - (mins + i * 2) * 60;
+            if (start >= midnight(shift(today(), -i)))
+              s.entries.push({
+                id: uid(),
+                title,
+                project: p.id,
+                person: "me",
+                tags: j === 2 ? "Intern" : "Entwurf",
+                task: "",
+                bill: p.bill,
+                cost: 3600,
+                rate: p.rate,
+                start,
+                end,
+              });
+            end = start - 900;
+          }
+        }
+        return s;
+      }
+      let state = blank(),
+        rev = 0,
+        space = "own",
+        db,
+        storeType = "memory",
+        busy = false,
+        view = "journal",
+        day = today(),
+        lastDay = day,
+        modalRev,
+        modalSpace,
+        toastTimer,
+        offline = false;
+      const DB = "de.zeitbilanz.v1";
+      function flash(msg) {
+        $("#toast").textContent = msg;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => ($("#toast").textContent = ""), 3200);
+      }
+      function fail(e) {
+        const msg = e.message || String(e);
+        if (dlg.open) {
+          $("#err").textContent = msg;
+          $("#err").scrollIntoView({ block: "nearest" });
+        } else {
+          $("#warning").textContent = msg;
+          $("#warning").scrollIntoView({ block: "nearest" });
+        }
+      }
+      const memory = {};
+      async function initStore() {
+        try {
+          db = await new Promise((ok, no) => {
+            const r = indexedDB.open(DB, 1);
+            r.onupgradeneeded = () => r.result.createObjectStore("books");
+            r.onsuccess = () => ok(r.result);
+            r.onerror = () => no(r.error);
+          });
+          storeType = "idb";
+          await storage("own", null, true);
+        } catch {
+          try {
+            localStorage.setItem(DB + ".test", "1");
+            localStorage.removeItem(DB + ".test");
+            check(navigator.locks);
+            storeType = "locked";
+          } catch {
+            storeType = "memory";
+          }
+        }
+      }
+      function storage(k, change = null, version = false) {
+        const key = DB + "." + k;
+        const action = () => {
+          let r =
+            storeType === "memory"
+              ? memory[k]
+              : JSON.parse(localStorage.getItem(key));
+          if (change) {
+            r = change(r);
+            if (storeType === "memory") memory[k] = r;
+            else localStorage.setItem(key, JSON.stringify(r));
+          }
+          return structuredClone(version ? r?.rev : r);
+        };
+        if (storeType !== "idb")
+          return storeType === "locked"
+            ? navigator.locks.request(key, action)
+            : Promise.resolve(action());
+        return new Promise((ok, no) => {
+          const tx = db.transaction("books", change ? "readwrite" : "readonly"),
+            store = tx.objectStore("books"),
+            r = store.get(version ? k + ".rev" : k);
+          let value;
+          r.onsuccess = () => {
+            try {
+              value = r.result;
+              if (change) {
+                value = change(value);
+                store.put(value, k);
+                store.put(value.rev, k + ".rev");
+              }
+            } catch (e) {
+              tx.abort();
+              no(e);
+            }
+          };
+          tx.oncomplete = () => ok(value);
+          tx.onabort = () => no(tx.error || Error("Speichern abgebrochen."));
+        });
+      }
+      async function loadBook(k) {
+        let book = await storage(k);
+        if (!book)
+          book = await storage(
+            k,
+            (old) =>
+              old || {
+                data: k === "own" ? blank() : example(),
+                rev: 1,
+                history: [],
+              },
+          );
+        state = validate(book.data);
+        space = k;
+        rev = book.rev;
+      }
+      async function sync() {
+        if (busy || !rev || document.hidden) return;
+        const k = space,
+          v = rev;
+        try {
+          if ((await storage(k, null, true)) > v) {
+            const r = await storage(k);
+            if (k === space && rev === v && !busy) {
+              state = validate(r.data);
+              rev = r.rev;
+              draw();
+              if (dlg.open)
+                $("#err").textContent =
+                  "Anderer Tab geändert. Entwurf bleibt offen. Bitte vor dem Speichern neu öffnen.";
+              else flash("Änderung aus anderem Tab übernommen");
+            }
+          }
+        } catch (e) {
+          fail(e);
+        }
+      }
+      async function commit(
+        mutator,
+        message,
+        after,
+        expected = dlg.open ? modalRev : rev,
+      ) {
+        if (busy) return;
+        busy = true;
+        $("#warning").textContent = "";
+        try {
+          const k = space;
+          check(!dlg.open || modalSpace === k);
+          const saved = await storage(k, (old) => {
+            check(
+              old && old.rev === expected,
+              "Konflikt mit anderem Tab. Nicht gespeichert. Bitte erneut öffnen und prüfen.",
+            );
+            const next = structuredClone(old.data);
+            const data = validate(mutator(next) ?? next);
+            return {
+              rev: old.rev + 1,
+              data,
+              history: [
+                { at: Date.now(), data: old.data, rev: old.rev },
+                ...old.history,
+              ].slice(0, 5),
+            };
+          });
+          rev = saved.rev;
+          state = saved.data;
+          dlg.close();
+          after?.();
+          draw();
+          flash(message || "Gespeichert");
+        } catch (e) {
+          fail(e);
+        } finally {
+          busy = false;
+          sync();
+        }
+      }
+
+      const paths = {
+        journal: "M12 3a9 9 0 1 1-9 9 9 9 0 0 1 9-9 M12 7v5l4 2",
+        report: "M4 20V10m8 10V4m8 16v-7",
+        projects: "M3 19V5h7l2 3h9v11z",
+        tasks: "M9 5h12M9 12h12M9 19h12M2 5l1 1 2-3M2 12l1 1 2-3M2 19l1 1 2-3",
+        data: "M4 6q8-6 16 0v12q-8 6-16 0zM4 6q8 6 16 0M4 12q8 6 16 0",
+        help: "M12 3a9 9 0 1 1-9 9 9 9 0 0 1 9-9 M9 9a3 3 0 1 1 5 2l-2 2v1m0 3h.1",
+        play: "M6 4v16l13-8z",
+        pause: "M8 5v14m8-14v14",
+        stop: "M5 5h14v14H5z",
+        add: "M12 5v14M5 12h14",
+        edit: "M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4",
+        close: "M5 5l14 14M19 5L5 19",
+        back: "M15 5l-7 7 7 7",
+        next: "M9 5l7 7-7 7",
+        download: "M12 3v12M6 9l6 6 6-6M4 16v5h16v-5",
+        switch: "M3 7h17l-5-4m6 14H4l5 4",
+        more: "M3 7h6m4 0h8M3 17h12m4 0h2M9 5h4v4H9zM15 15h4v4h-4z",
+      };
+      const icon = (k) =>
+        k
+          ? `<svg viewBox="0 0 24 24" fill="${["play", "stop"].includes(k) ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
+          : "";
+      const btn = (a, t, i = "", cl = "", id = "", only = false) =>
+        `<button type="button" class="${cl} ${only ? "icon" : ""}" data-act="${a}" data-id="${esc(id)}" ${only ? 'title="' + esc(t) + '" aria-label="' + esc(t) + '"' : ""}>${icon(i)}${only ? "" : esc(t)}</button>`;
+      const mini = (a, t, i, id = "", cl = "ghost") =>
+        btn(a, t, i, cl, id, true);
+      const field = (label, id, val = "", attr = "", cl = "") =>
+        `<label class="${cl}">${label}<input id="${id}" value="${esc(val)}" ${attr.includes("maxlength") ? "" : 'maxlength="240"'} ${attr}></label>`;
+      const toggle = (label, id, b) =>
+        `<label class="check"><input type="checkbox" id="${id}" ${b ? "checked" : ""}>${label}</label>`;
+      const option = (id, name, v) =>
+        `<option value="${esc(id)}" ${v === id ? "selected" : ""}>${esc(name)}</option>`;
+      const options = (list, v, empty) =>
+        (empty ? option("", empty, v) : "") +
+        list
+          .map((x) => option(x.id, x.name + (x.archived ? " · Archiv" : ""), v))
+          .join("");
+      const select = (label, id, opts) =>
+        `<label>${label}<select id="${id}">${opts}</select></label>`;
+      const val = (id) => $("#" + id).value,
+        read = (id) => val(id).trim(),
+        on = (id) => $("#" + id).checked;
+      const amount = (label, id, c) =>
+        field(
+          label + " (€)",
+          id,
+          (c / 100).toFixed(2).replace(".", ","),
+          'inputmode="decimal" required',
+        );
+      const art = `<svg aria-hidden="true" class="art" viewBox="0 0 400 310"><circle cx="266" cy="152" r="127" fill="#ffb562" opacity=".53"/><circle cx="266" cy="152" r="142" fill="none" stroke="#7b4a57" stroke-opacity=".48" stroke-dasharray="1 13.87" stroke-width="14"/><path d="M5 310Q105 213 201 254T400 166V310" fill="#f3a172"/><path d="M0 310Q110 253 206 272T400 209V310" fill="#ad7497"/><path d="M68 310Q203 279 271 289T400 247V310" fill="#665181"/></svg>`;
+      const sketch = `<svg viewBox="0 0 104 68" aria-hidden="true"><ellipse cx="51" cy="60" rx="45" ry="5" fill="#9483c6" opacity=".21"/><path d="M19 54L39 13l45 2-18 42z" fill="#d7ccff" stroke="#7660b5" stroke-width="2"/><path d="M35 44h20m-16-9h29m-24-9h14" stroke="#7159b6" stroke-width="3"/><circle cx="75" cy="43" r="17" fill="#ffe59e" stroke="#7d5571" stroke-width="2"/><path d="M75 32v11l9 4" stroke="#543672" stroke-width="3" fill="none"/></svg>`;
+      const empty = (title, desc, action = "") =>
+        `<div class="stack empty">${sketch}<strong>${esc(title)}</strong><small>${esc(desc)}</small>${action}</div>`;
+      const views = {
+        journal: "Tagesbuch",
+        report: "Bericht",
+        projects: "Projekte",
+        tasks: "Aufgaben",
+      };
+      const proj = (id) => by(state.projects, id),
+        person = (id) => by(state.people, id),
+        client = (id) => by(state.clients, id);
+      const active = (keep = "") =>
+        state.projects.filter((p) => !p.archived || p.id === keep);
+      const label = (id) => proj(id)?.name || "Ohne Projekt";
+      const clientName = (id) => client(proj(id)?.client)?.name || "Ohne Kunde";
+      const colors = ["#7860c9", "#087a79", "#d2792a", "#9873b1", "#5289ca"];
+      const hue = (id) =>
+        colors[
+          (state.projects.findIndex((p) => p.id === id) + colors.length) %
+            colors.length
+        ];
+      const bar = (n, max, color = "var(--brand)") =>
+        `<div class="bar" aria-hidden="true"><span style="width:${Math.min(100, max ? (n / max) * 100 : 0)}%;background:${color}"></span></div>`;
+      let draft = {
+        title: "",
+        tags: "",
+        project: "",
+        person: "me",
+        bill: false,
+      };
+      function draw() {
+        if (!rev) return;
+        if (!person(draft.person)) draft.person = "me";
+        if (!active().some((p) => p.id === draft.project) && draft.project) {
+          draft.project = "";
+          draft.bill = false;
+        }
+        $("nav").innerHTML = Object.entries(views)
+          .map(([v, t]) =>
+            btn("view", t, v, v === view ? "active" : "", v).replace(
+              "type=",
+              v === view ? 'aria-current="page" type=' : "type=",
+            ),
+          )
+          .join("");
+        $("#tools").innerHTML =
+          (state.timer && view !== "journal"
+            ? mini("view", "Zur Uhr", "journal", "journal", "")
+            : "") +
+          mini("data", "Daten und Sicherungen", "data") +
+          mini("help", "Hilfe", "help");
+        $("#mode").innerHTML =
+          space === "demo"
+            ? `<div class="split"><strong>Beispielbereich</strong><div class="row">${btn("reset", "Zurücksetzen") + btn("switchBook", "Eigene Daten", "", "main")}</div></div>`
+            : "";
+        $("#status").textContent =
+          (storeType === "memory"
+            ? "Nur vorübergehend · Backup vor dem Schließen"
+            : "Lokal gespeichert · Stand " + rev) +
+          " · " +
+          (space === "own" ? "Eigene Daten" : "Beispiele") +
+          " · v1.0";
+        main.innerHTML = { journal, report, projects, tasks }[view]();
+        tick();
+      }
+      function navigate(v) {
+        view = v;
+        draw();
+        scrollTo(0, 0);
+      }
+      function clockFace() {
+        const t = state.timer;
+        return `<section class="timer" aria-label="Stoppuhr">${art}
+ <div class="stack">
+ <div class="row eyebrow"><span class="live ${t && !t.paused ? "on" : ""}"></span>${t ? (t.paused ? "Pausiert" : "Läuft seit " + hm(t.start)) : "Zeiterfassung"}</div>
+ ${
+   t
+     ? `<h1>${esc(t.title)}</h1><div>${esc(label(t.project))} · ${esc(person(t.person).name)} · ${t.bill ? "Abrechenbar" : "Intern"} ${t.tags ? " · " + esc(t.tags) : ""}</div><div class="row">${btn("adjust", "Bearbeiten", "edit") + btn("change", "Wechseln", "switch")}</div>`
+     : `<input id="what" maxlength="240" aria-label="Tätigkeit" placeholder="Woran arbeitest du?" value="${esc(draft.title)}">
+ <div class="row"><select id="target" aria-label="Projekt">${options(active(), draft.project, "Ohne Projekt")}</select>${mini("quickProject", "Neues Projekt", "add") + toggle("Abrechenbar", "billable", draft.bill) + mini("details", "Person und Tags", "more")}</div>
+ ${draft.tags || draft.person !== "me" ? `<div>${esc(person(draft.person).name)} · ${esc(draft.tags)}</div>` : ""}`
+ }
+ </div><div class="stack dial"><div class="clock" id="clock">00:00:00</div>
+ <div class="row">${t ? btn(t.paused ? "resume" : "pause", t.paused ? "Fortsetzen" : "Pause", t.paused ? "play" : "pause", "main") + btn("stop", "Stopp", "stop") : btn("start", "Starten", "play", "main")}</div></div></section>`;
+      }
+      function tick() {
+        const t = state.timer;
+        const display = duration(
+          t && !t.paused ? Math.max(0, now() - t.start) : 0,
+        );
+        if ($("#clock"))
+          $("#clock").textContent = t?.paused ? "Pause" : display;
+        document.title =
+          (t && !t.paused ? display : views[view]) + " · Zeitbilanz";
+        if (lastDay !== today()) {
+          if (day === lastDay) day = today();
+          lastDay = today();
+          if (view === "journal") draw();
+        }
+      }
+      function journal() {
+        const first = monday(day);
+        const week = Array.from({ length: 7 }, (_, i) => shift(first, i));
+        const records = pieces(day, day).sort((a, b) => b.start - a.start),
+          total = sum(records);
+        const rows = records
+          .map((r) => {
+            const e = r.e;
+            return `<div class="item"><span class="rail" style="background:${hue(e.project)}"></span><div class="grow"><strong>${esc(e.title)}</strong><small>${esc(label(e.project))} · ${esc(person(e.person).name)} ${e.tags ? "· " + esc(e.tags) : ""}</small><small>${hm(r.start)} – ${r.end === midnight(shift(day, 1)) ? "24:00:00" : hm(r.end)} ${zone(r.start) !== zone(r.end) ? zone(r.start) + " → " + zone(r.end) : ""}</small></div>
+ <div class="num"><strong>${duration(r.sec)}</strong><small>${e.bill ? cash(r.rev) : "Intern"}</small></div><div class="row">${mini("editEntry", "Buchung bearbeiten", "edit", e.id)}${proj(e.project)?.archived ? "<small>Archiv</small>" : mini("repeat", state.timer ? "Hierher wechseln" : "Erneut starten", "play", e.id, "")}</div></div>`;
+          })
+          .join("");
+        const groups = group(records, "project");
+        return (
+          clockFace() +
+          `<div class="cols"><section class="stack box book">
+ <div class="split"><h2>Tagesbuch</h2>${btn("manual", "Nachtragen", "add")}</div>
+ <div class="split"><div class="row">${mini("prev", "Vorige Woche", "back") + btn("today", "Heute", "", "ghost") + mini("next", "Nächste Woche", "next")}</div><input class="day" type="date" min="1900-01-01" max="2099-12-31" aria-label="Tag" id="day" value="${day}"></div>
+ <div class="week">${week.map((k, i) => `<button data-act="day" data-id="${k}" class="${day === k ? "active" : ""}" aria-label="${dayText(k)}" aria-pressed="${day === k}">${["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"][i]}<strong>${+k.slice(-2)}</strong>${bar(sum(pieces(k, k)).sec, 28800)}</button>`).join("")}</div>
+ <div class="split"><strong>${day === today() ? "Heute" : dayText(day)}</strong><strong>${duration(total.sec)}</strong></div>
+ <div>${rows || empty("Noch keine Buchungen", "Starte die Uhr oder trage eine Zeit nach." + (state.timer ? " Laufende Zeit zählt erst ab Pause oder Stopp." : ""), space === "own" ? btn("switchBook", "Beispiele ansehen") : "")}</div></section>
+ <aside class="box stack"><div class="split"><h2>Tagesbilanz</h2>${mini("dailyReport", "Tagesbericht öffnen", "next")}</div>
+ <div><small>Umsatz</small><span class="big">${cash(total.rev)}</span></div>
+ <div class="split"><span>Kosten</span><strong>${cash(total.cost)}</strong></div>
+ <div class="split"><span>Ergebnis</span><strong class="${total.rev >= total.cost ? "pos" : "neg"}">${cash(total.rev - total.cost)}</strong></div>
+ <div><div class="split"><small>Abrechenbar</small><strong>${duration(total.bill)}</strong></div>${bar(total.bill, total.sec)}</div>
+ <div><h3>Projektzeiten</h3>${groups.length ? groups.map((g) => `<div class="item"><span class="rail" style="background:${hue(g.key)}"></span><div class="grow"><strong>${esc(label(g.key))}</strong><small>${esc(clientName(g.key))}</small></div><strong>${duration(g.sec)}</strong></div>`).join("") : '<p class="small">Hier siehst du die Verteilung deiner gebuchten Stunden.</p>'}</div>${btn("dailyReport", "Bericht öffnen", "report")}
+ </aside></div>`
+        );
+      }
+      function template(t) {
+        return {
+          title: t.title,
+          tags: t.tags,
+          project: t.project,
+          person: t.person,
+          bill: t.bill,
+          task: t.task || "",
+        };
+      }
+      function fresh(t) {
+        check(!proj(t.project)?.archived, "Projekt ist archiviert.");
+        return {
+          ...defaults(t.project, t.person),
+          ...template(t),
+          title: t.title.trim() || "Ohne Titel",
+          paused: false,
+          start: now(),
+        };
+      }
+      function settle(s, pause = false) {
+        let t = s.timer;
+        if (!t.paused) {
+          const { paused, ...entry } = t;
+          check(
+            now() > t.start,
+            "Mindestens eine Sekunde warten. Bei falscher Systemzeit den Start korrigieren.",
+          );
+          s.entries.push({ ...entry, end: now(), id: uid() });
+        }
+        s.timer = pause ? { ...t, paused: true } : null;
+      }
+      function start(t) {
+        const next = fresh(t);
+        return commit(
+          (s) => {
+            if (s.timer) settle(s);
+            next.start = now();
+            s.timer = next;
+          },
+          "Uhr gestartet",
+          () => {
+            day = today();
+            view = "journal";
+            draft = {
+              title: "",
+              tags: "",
+              project: "",
+              person: "me",
+              bill: false,
+            };
+            scrollTo(0, 0);
+          },
+        );
+      }
+
+      // Festpreis vor dem Filtern genau einer Buchung zuweisen.
+      // Differenz zweier gerundeter Summen hält an Tagesgrenzen die Centbeträge stabil.
+      function pieces(from, to) {
+        const a = midnight(from),
+          b = midnight(shift(to, 1)),
+          first = new Map(),
+          res = [];
+        for (const e of state.entries) {
+          if (e.bill && proj(e.project)?.fixed) {
+            const f = first.get(e.project);
+            if (!f || e.start < f.start || (e.start === f.start && e.id < f.id))
+              first.set(e.project, e);
+          }
+        }
+        for (const e of state.entries) {
+          const start = Math.max(e.start, a),
+            end = Math.min(e.end, b);
+          if (end <= start) continue;
+          const p = proj(e.project),
+            delta = (rate) =>
+              charge(end - e.start, rate) - charge(start - e.start, rate);
+          const rev = p?.fixed
+            ? first.get(e.project) === e && start === e.start
+              ? p.fee
+              : 0
+            : e.bill
+              ? delta(e.rate)
+              : 0;
+          res.push({
+            e,
+            start,
+            end,
+            sec: end - start,
+            bill: e.bill ? end - start : 0,
+            cost: delta(e.cost),
+            rev,
+            project: e.project,
+            client: p?.client || "",
+            person: e.person,
+            team: person(e.person).team,
+          });
+        }
+        return res;
+      }
+      function sum(list) {
+        const total = { sec: 0, bill: 0, rev: 0, cost: 0 };
+        for (let r of list) for (let k in total) total[k] += r[k];
+        return total;
+      }
+      function group(rows, k) {
+        let m = new Map();
+        for (const r of rows) {
+          if (!m.has(r[k])) m.set(r[k], []);
+          m.get(r[k]).push(r);
+        }
+        return Array.from(m, ([key, list]) => ({ key, ...sum(list) })).sort(
+          (a, b) => b.sec - a.sec,
+        );
+      }
+      function month() {
+        const from = today().slice(0, 8) + "01",
+          d = date(midnight(from));
+        d.setMonth(d.getMonth() + 1, 0);
+        return { from, to: key(d) };
+      }
+      let filter = {
+        ...month(),
+        project: "",
+        client: "",
+        person: "",
+        team: "",
+        group: "project",
+      };
+      const dimensions = {
+        project: "Projekt",
+        client: "Kunde",
+        team: "Team",
+        person: "Person",
+      };
+      function selected() {
+        return pieces(filter.from, filter.to).filter((r) =>
+          Object.keys(dimensions).every(
+            (k) => !filter[k] || r[k] === filter[k],
+          ),
+        );
+      }
+      function groupName(k, id) {
+        return {
+          project: label(id),
+          client: client(id)?.name || "Ohne Kunde",
+          team: id || "Ohne Team",
+          person: person(id)?.name,
+        }[k];
+      }
+      function workingDays() {
+        const a = Date.parse(filter.from),
+          b = Date.parse(filter.to);
+        let n = 0;
+        for (let d = a; d <= b; d += 86400000)
+          if (![0, 6].includes(new Date(d).getUTCDay())) n++;
+        return n;
+      }
+      const benefit = (a, b) => pct(a - b, a);
+      const allTime = () => pieces("1900-01-01", "2099-12-31");
+      const accounting =
+        "Nur abgeschlossene Zeitabschnitte. Pro Buchung wird auf Cent gerundet. Ein Festpreis zählt einmal je Projekt, am Start der ersten abrechenbaren Buchung und bei deren Person. Korrekturen und Löschungen können die Zuordnung verschieben. Ohne Umsatz bleibt die Marge offen.";
+      function report() {
+        const f = filter,
+          groups = Object.entries(dimensions).map(([id, name]) => ({
+            id,
+            name,
+          }));
+        const teams = [
+          ...new Set(state.people.map((p) => p.team).filter(Boolean)),
+        ].map((id) => ({ id, name: id }));
+        const lists = {
+          project: state.projects,
+          client: state.clients,
+          person: state.people,
+          team: teams,
+        };
+        for (const k in lists) if (!by(lists[k], f[k])) f[k] = "";
+        const controls = Object.keys(lists)
+          .map((k) =>
+            select(
+              dimensions[k],
+              "f" + k,
+              options(
+                lists[k],
+                f[k],
+                {
+                  project: "Alle Projekte",
+                  team: "Alle Teams",
+                  person: "Alle Personen",
+                  client: "Alle Kunden",
+                }[k],
+              ),
+            ),
+          )
+          .join("");
+        const rows = selected(),
+          t = sum(rows),
+          margin = t.rev - t.cost;
+        const cap =
+          workingDays() *
+          state.people
+            .filter(
+              (p) =>
+                (!f.team || p.team === f.team) &&
+                (!f.person || p.id === f.person),
+            )
+            .reduce((a, p) => a + p.capacity * 3600, 0);
+        const heads = [
+          dimensions[f.group],
+          "Arbeitszeit",
+          "Abrechenbar",
+          "Umsatz",
+          "Kosten",
+          "Ergebnis",
+          "Marge",
+          "Budget¹",
+        ];
+        const table = group(rows, f.group)
+          .map((g) => {
+            const budget = f.group === "project" ? proj(g.key)?.budget : 0;
+            const vals = [
+              esc(groupName(f.group, g.key)),
+              duration(g.sec),
+              duration(g.bill),
+              cash(g.rev),
+              cash(g.cost),
+              cash(g.rev - g.cost),
+              benefit(g.rev, g.cost),
+              pct(g.cost, budget),
+            ];
+            return `<tr>${vals.map((v, i) => `<td data-label="${heads[i]}">${v}</td>`).join("")}</tr>`;
+          })
+          .join("");
+        const metrics = [
+          ["Arbeitszeit", duration(t.sec)],
+          ["Abrechenbar", duration(t.bill)],
+          ["Auslastung", pct(t.sec, cap)],
+          ["Umsatz", cash(t.rev)],
+          ["Kosten", cash(t.cost)],
+          ["Ergebnis", cash(margin)],
+          ["Marge", benefit(t.rev, t.cost)],
+        ];
+        const period = dayText(f.from) + " – " + dayText(f.to);
+        const scope = Object.keys(lists)
+          .filter((k) => f[k])
+          .map((k) => dimensions[k] + " · " + esc(by(lists[k], f[k]).name))
+          .join(" / ");
+        return `<div class="split"><h1>Projektbericht</h1><div class="row">${btn("csv", "CSV-Details", "download") + btn("print", "Drucken", "", "main")}</div></div>
+ <div class="box stack"><div class="row noprint">${btn("periodDay", "Heute") + btn("periodWeek", "Diese Woche") + btn("periodMonth", "Dieser Monat") + btn("clearFilters", "Zurücksetzen", "", "ghost")}</div>
+ <div class="filters">${field("Von", "ffrom", f.from, 'type="date" min="1900-01-01" max="2099-12-31"') + field("Bis", "fto", f.to, 'type="date" min="1900-01-01" max="2099-12-31"') + controls + select("Gruppierung", "fgroup", options(groups, f.group))}</div>
+ <p class="print">Zeitbilanz · ${space === "demo" ? "Beispiele" : "Eigene Daten"} · ${period} · ${scope}</p>
+ <div class="metrics">${metrics.map(([k, v]) => `<div><small>${k}</small><strong>${v}</strong></div>`).join("")}</div>
+ <small>Auslastung = Arbeitszeit ÷ Sollzeit (${duration(Math.round(cap))}, Montag bis Freitag für die gewählten Personen, ohne Feiertagsabzug).</small></div>
+ <div class="box stack"><div class="split"><h2>Nach ${dimensions[f.group]}</h2><small>${period}</small></div>
+ ${rows.length ? `<table><thead><tr>${heads.map((h) => "<th>" + h + "</th>").join("")}</tr></thead><tbody>${table}</tbody></table>` : empty("Keine Buchungen", "Anderen Zeitraum oder Filter wählen.")}
+ <small>¹ Kosten der Auswahl im Verhältnis zum gesamten Projektbudget, nur in der Projektansicht. Den Gesamtverbrauch findest du unter Projekte.</small>
+ <small>${accounting}</small></div>
+ <div class="box stack"><h2>Buchungen · ${rows.length}</h2><div>${rows
+   .sort((a, b) => b.start - a.start)
+   .map(
+     (r) =>
+       `<div class="item"><div class="grow"><strong>${esc(r.e.title)}</strong><small>${esc(label(r.project))} · ${esc(person(r.person).name)}${r.e.tags ? " · " + esc(r.e.tags) : ""}</small><small>${displayTime(r.start)} – ${displayTime(r.end)}</small></div><div class="num"><strong>${duration(r.sec)}</strong><small>${cash(r.rev)}</small></div>${mini("editEntry", "Buchung bearbeiten", "edit", r.e.id)}</div>`,
+   )
+   .join("")}</div></div>`;
+      }
+      function download(name, data, type = "application/json") {
+        const url = URL.createObjectURL(new Blob([data], { type })),
+          a = document.createElement("a");
+        a.href = url;
+        a.download =
+          "Zeitbilanz-" + (space === "demo" ? "Beispiel-" : "") + name;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+      function csv() {
+        const head = [
+          "ID",
+          "Tätigkeit",
+          "Kunde",
+          "Projekt",
+          "Team",
+          "Person",
+          "Tags",
+          "Aufgabe",
+          "Anfang lokal",
+          "Ende lokal",
+          "Dauer",
+          "Sekunden",
+          "Abrechenbar",
+          "Modell",
+          "Satz EUR/h",
+          "Kosten EUR/h",
+          "Umsatz EUR",
+          "Kosten EUR",
+          "Ergebnis EUR",
+          "Marge",
+        ];
+        const safe = (v) =>
+          '"' +
+          (/^[\s]*[=+\-@\t\r\n]/.test(v) ? "'" : "") +
+          String(v).replaceAll('"', '""') +
+          '"';
+        const money = (c) => (c / 100).toFixed(2).replace(".", ",");
+        const out = selected().map((r) => {
+          const { e, start, end, project, team, rev, cost, sec } = r;
+          return [
+            e.id,
+            e.title,
+            clientName(project),
+            label(project),
+            team,
+            person(e.person).name,
+            e.tags,
+            e.task,
+            stamp(start) + zone(start),
+            stamp(end) + zone(end),
+            duration(sec),
+            sec,
+            e.bill ? "Ja" : "Nein",
+            proj(project)?.fixed ? "Festpreis" : "Stunden",
+          ]
+            .map(safe)
+            .concat(
+              [e.rate, e.cost, rev, cost, rev - cost].map(money),
+              rev ? benefit(rev, cost) : "",
+            )
+            .join(";");
+        });
+        download(
+          filter.from + "_" + filter.to + ".csv",
+          "\ufeff" + [head.join(";"), ...out].join("\r\n") + "\r\n",
+          "text/csv;charset=utf-8",
+        );
+      }
+      function projects() {
+        const all = allTime();
+        const lines = (list) =>
+          list
+            .map((p) => {
+              const g = sum(all.filter((r) => r.project === p.id));
+              return `<div class="item"><span class="rail" style="background:${hue(p.id)}"></span><div class="grow"><strong>${esc(p.name)}</strong><small>${esc(clientName(p.id))} · ${p.fixed ? "Festpreis " + cash(p.fee) : cash(p.rate) + " / h"} · ${duration(g.sec)}</small>
+ <small>Kosten ${cash(g.cost)} ${p.budget ? "von " + cash(p.budget) + " · " + pct(g.cost, p.budget) : "· kein Budget"}</small>${p.budget ? bar(g.cost, p.budget, g.cost > p.budget ? "var(--bad)" : hue(p.id)) : ""}</div><div class="row">${mini("projectReport", "Projektbericht", "report", p.id) + mini("project", "Projekt bearbeiten", "edit", p.id)}</div></div>`;
+            })
+            .join("");
+        const catalog = (key, title, singular, action) =>
+          `<section class="box stack"><div class="split"><h2>${title}</h2>${mini(action, singular + " anlegen", "add", "", "")}</div><div>${state[key].map((x) => `<div class="item"><div class="grow"><strong>${esc(x.name)}</strong><small>${key === "people" ? esc(x.team || "Ohne Team") + " · " + cash(x.cost) + " / h · " + x.capacity + " h/Tag" : state.projects.filter((p) => p.client === x.id).length + " Projekte"}</small></div>${mini(action, singular + " bearbeiten", "edit", x.id)}</div>`).join("") || "<small>Noch keine Einträge.</small>"}</div></section>`;
+        return `<div class="split"><h1>Projekte</h1>${btn("project", "Neues Projekt", "add", "main")}</div><div class="cols"><div class="box stack"><h2>Gesamtlaufzeit</h2><div>${lines(active()) || empty("Noch keine aktiven Projekte", "Lege ein Projekt mit Stundensatz oder Festpreis an.")}</div><h3>Archiv</h3><div>${lines(state.projects.filter((p) => p.archived)) || "<small>Keine archivierten Projekte.</small>"}</div></div><div class="stack">${catalog("clients", "Kunden", "Kunde", "client") + catalog("people", "Personen", "Person", "person")}</div></div>`;
+      }
+      function tasks() {
+        return `<div class="split"><h1>Aufgaben</h1><div class="row">${btn("task", "Neue Aufgabe", "add", "main") + btn("importTasks", "Importieren") + btn("exportTasks", "Exportieren", "download")}</div></div>
+ <div class="box stack"><p class="small">Aufgabenlotse · Vorlagen im Format arbeitsschritte/1. Der Start übernimmt passende Projekt- und Personennamen. Änderungen am Status übergibst du per JSON-Export.</p><div>
+ ${
+   [...state.tasks]
+     .sort((a, b) => Number(a.done) - Number(b.done) || a.priority - b.priority)
+     .map(
+       (
+         t,
+       ) => `<div class="item"><div class="grow"><strong>${esc(t.title)}</strong><small>${esc([t.project, t.assignee, t.due, "P" + t.priority, t.durationMinutes + " min"].filter(Boolean).join(" · "))}</small><small>${esc(t.notes)}</small></div>
+ <div class="row">${btn("done", t.done ? "Erledigt ✓" : "Abschließen", "", "", t.id) + mini("task", "Aufgabe bearbeiten", "edit", t.id) + (!t.done ? btn("taskStart", state.timer ? "Wechseln" : "Start", "play", "main", t.id) : "")}</div></div>`,
+     )
+     .join("") ||
+   empty(
+     "Deine Zeitvorlagen",
+     "Eigene Aufgaben anlegen oder eine JSON-Datei aus Aufgabenlotse wählen.",
+     btn("importTasks", "Aufgaben importieren"),
+   )
+ }</div></div>`;
+      }
+
+      let submitAction;
+      function modal(title, body, save, submit = "Speichern") {
+        modalRev = rev;
+        modalSpace = space;
+        submitAction = save;
+        dlg.innerHTML = `<form class="stack" autocomplete="off"><div class="split"><h2 id="modalName">${esc(title)}</h2>${mini("close", "Schließen", "close")}</div>${body}<div class="error" id="err" role="alert"></div>${save ? `<div class="row">${btn("close", "Abbrechen", "", "ghost")}<button class="main" type="submit">${esc(submit)}</button></div>` : ""}</form>`;
+        if (!dlg.open) dlg.showModal();
+        dlg.scrollTop = 0;
+      }
+      function confirmAction(title, text, go, accept) {
+        modal(title, `<p>${esc(text)}</p>`, go, accept);
+      }
+      function relation(k, id) {
+        if (k === "projects")
+          return (
+            state.entries.some((e) => e.project === id) ||
+            state.timer?.project === id
+          );
+        if (k === "clients") return state.projects.some((p) => p.client === id);
+        if (k === "people")
+          return (
+            id === "me" ||
+            state.entries.some((e) => e.person === id) ||
+            state.timer?.person === id
+          );
+        if (k === "tasks")
+          return (
+            state.entries.some((e) => e.task === id) || state.timer?.task === id
+          );
+        return false;
+      }
+      function deletion(k, id) {
+        if (!id) return "";
+        if (relation(k, id))
+          return `<small>${id === "me" && k === "people" ? "Standardperson bleibt erhalten." : "Löschen gesperrt. Bitte zuerst verknüpfte Daten umstellen."} ${k === "projects" ? "Archivieren erhält alle Buchungen." : ""}</small>`;
+        return btn("delete", "Löschen", "", "ghost danger", k + "/" + id);
+      }
+      function upsert(s, k, x) {
+        let prev = by(s[k], x.id);
+        if (prev) Object.assign(prev, x);
+        else s[k].push(x);
+      }
+      function master(k, id, quick = false) {
+        const x = by(state[k], id),
+          isP = k === "projects",
+          isTeam = k === "people";
+        const locked = isP && !!x && relation(k, id);
+        const name = {
+          projects: "Projekt",
+          people: "Person",
+          clients: "Kunde",
+        }[k];
+        let content = field("Name", "name", x?.name, "required autofocus");
+        if (isP) {
+          content +=
+            select(
+              "Kunde",
+              "client",
+              options(state.clients, x?.client, "Ohne Kunde"),
+            ) +
+            (!locked ? field("Oder neuen Kunden anlegen", "newClient") : "") +
+            `<div class="grid">${toggle("Festpreis", "fixed", x?.fixed) + toggle("Abrechenbar", "bill", x?.bill ?? true) + amount("Stundensatz", "rate", x?.rate || 0) + amount("Festpreis gesamt", "fee", x?.fee || 0) + amount("Kostenbudget", "budget", x?.budget || 0)}</div>
+ <small>Budget 0 = unbegrenzt. Neue Buchungen und Fortsetzungen verwenden den aktuellen Satz. Gespeicherte Abschnitte behalten ihre Sätze. ${locked ? "Kunde, Modell und Festpreis sind wegen vorhandener Zeiten gesperrt." : ""}</small>
+ ${x ? toggle("Archivieren", "archived", x.archived) : ""}`;
+        }
+        if (isTeam)
+          content +=
+            field("Team", "team", x?.team) +
+            amount("Interne Kosten pro Stunde", "cost", x?.cost || 0) +
+            field(
+              "Sollstunden je Werktag",
+              "capacity",
+              x?.capacity ?? 8,
+              'type="number" step="0.25" min="0" max="24" required',
+            ) +
+            "<small>Kosten gelten für neue Abschnitte. Team, Name und Sollzeit gelten für den gesamten Bericht einschließlich früherer Zeiten.</small>";
+        const keyId = id || uid();
+        modal(
+          name + (x ? " bearbeiten" : " anlegen"),
+          content + deletion(k, id),
+          () => {
+            const item = { id: keyId, name: read("name") };
+            let newClient;
+            if (isP) {
+              if (!locked && read("newClient"))
+                newClient = { id: uid(), name: read("newClient") };
+              Object.assign(item, {
+                client: newClient?.id || val("client"),
+                fixed: on("fixed"),
+                bill: on("bill"),
+                fee: cents(read("fee")),
+                rate: cents(read("rate")),
+                budget: cents(read("budget")),
+                archived: x ? on("archived") : false,
+              });
+            }
+            if (isTeam)
+              Object.assign(item, {
+                cost: cents(read("cost")),
+                team: read("team"),
+                capacity: Number(val("capacity")),
+              });
+            return commit(
+              (s) => {
+                if (newClient) s.clients.push(newClient);
+                upsert(s, k, item);
+              },
+              "Gespeichert",
+              () => {
+                if (quick) {
+                  draft.project = keyId;
+                  draft.bill = item.bill;
+                }
+              },
+            );
+          },
+        );
+        if (isP) {
+          $("#fixed").disabled = locked;
+          $("#client").disabled = locked;
+          const model = () => {
+            $("#rate").disabled = on("fixed");
+            $("#fee").disabled = !on("fixed") || locked;
+          };
+          $("#fixed").onchange = model;
+          model();
+        }
+      }
+      function editTask(id) {
+        const t = by(state.tasks, id);
+        modal(
+          t ? "Aufgabe bearbeiten" : "Neue Aufgabe",
+          field("Titel", "name", t?.title, "required autofocus") +
+            `<label>Notizen<textarea maxlength="50000" id="notes">${esc(t?.notes)}</textarea></label><div class="grid">${field("Datum", "due", t?.due, 'type="date" min="1900-01-01" max="2099-12-31"') + field("Priorität (1 = hoch)", "priority", t?.priority ?? 2, 'type="number" required min="1" max="4"') + field("Dauer in Minuten", "minutes", t?.durationMinutes ?? 30, 'type="number" required min="0" max="10000000"') + field("Person", "assignee", t?.assignee) + field("Projekt", "project", t?.project) + toggle("Erledigt", "done", t?.done)}</div>` +
+            deletion("tasks", id),
+          () =>
+            commit((s) => {
+              upsert(s, "tasks", {
+                id: id || uid(),
+                title: read("name"),
+                notes: val("notes"),
+                due: val("due"),
+                priority: +val("priority"),
+                durationMinutes: +val("minutes"),
+                assignee: read("assignee"),
+                project: read("project"),
+                done: on("done"),
+              });
+            }),
+        );
+      }
+      const personSelect = (v) =>
+        select("Person", "person", options(state.people, v));
+      function editEntry(mode, id = "", given = null) {
+        const old = mode === "adjust" ? state.timer : by(state.entries, id);
+        const running = mode === "adjust",
+          manual = mode === "manual",
+          timed = manual || (running && !old.paused);
+        const end = day === today() ? now() : midnight(day) + 17 * 3600;
+        const r = old ||
+          given || {
+            ...draft,
+            ...defaults(draft.project, draft.person),
+            bill: draft.bill,
+            start: end - 3600,
+            end,
+          };
+        const when = (label, k, t) =>
+          field(
+            label,
+            k,
+            stamp(t),
+            'type="datetime-local" step="1" required min="1900-01-01T00:00:00" max="2099-12-31T23:59:59"',
+          ) +
+          toggle(
+            "Spätere Uhrzeit bei Zeitumstellung",
+            "late" + k,
+            localTime(stamp(t), false) !== t,
+          );
+        const rateFields = manual || (running && !old.paused);
+        const title = {
+          manual: old ? "Buchung bearbeiten" : "Zeit nachtragen",
+          adjust: "Timer bearbeiten",
+          change: "Tätigkeit wechseln",
+          taskStart: "Aufgabe starten",
+        }[mode];
+        modal(
+          title,
+          field(
+            "Tätigkeit",
+            "title",
+            mode === "change" ? "" : r.title,
+            "autofocus",
+          ) +
+            `<div class="grid">${select("Projekt", "project", options(active(old?.project), r.project, "Ohne Projekt")) + personSelect(r.person)}
+ ${field("Tags, mit Komma trennen", "tags", r.tags, 'maxlength="500"') + toggle("Abrechenbar", "bill", r.bill)}
+ ${timed ? '<div class="stack">' + when("Start", "start", r.start) + "</div>" : ""}${manual ? '<div class="stack">' + when("Ende", "end", r.end) + "</div>" : ""}
+ ${rateFields ? amount("Stundensatz", "rate", r.rate) + amount("Kosten pro Stunde", "cost", r.cost) : ""}</div>
+ ${select(
+   "Aufgabe",
+   "task",
+   options(
+     state.tasks.map((t) => ({ id: t.id, name: t.title })),
+     r.task,
+     "Keine Aufgabe",
+   ),
+ )}
+ <small id="ratesHint"></small>
+ ${old && manual ? deletion("entries", id) : ""}
+ ${running ? btn("discard", "Timer verwerfen", "", "ghost danger") : ""}`,
+          () => {
+            const item = {
+              title: read("title") || "Ohne Titel",
+              project: val("project"),
+              person: val("person"),
+              tags: read("tags"),
+              bill: on("bill"),
+              task: val("task"),
+            };
+            if (!manual && !running) return start(item);
+            const x = { ...old, ...item };
+            if (timed) x.start = localTime(val("start"), on("latestart"));
+            if (rateFields) {
+              x.rate = cents(read("rate"));
+              x.cost = cents(read("cost"));
+            }
+            if (manual) {
+              x.end = localTime(val("end"), on("lateend"));
+              x.id = id || uid();
+              check(
+                x.end <= now(),
+                "Das Ende darf nicht in der Zukunft liegen.",
+              );
+            } else if (timed)
+              check(x.start <= now(), "Start liegt in der Zukunft.");
+            return commit(
+              (s) => {
+                if (manual) upsert(s, "entries", x);
+                else s.timer = x;
+              },
+              "Gespeichert",
+              () => {
+                if (manual) day = key(date(x.start));
+              },
+            );
+          },
+          !manual && !running
+            ? state.timer
+              ? "Jetzt wechseln"
+              : "Jetzt starten"
+            : "Speichern",
+        );
+        function hints() {
+          const p = proj(val("project")),
+            d = defaults(val("project"), val("person"));
+          if (rateFields) $("#rate").disabled = !!p?.fixed;
+          $("#ratesHint").textContent =
+            (p?.fixed
+              ? "Festpreis " + cash(p.fee) + " pro Projekt. "
+              : !rateFields
+                ? "Aktueller Satz " + cash(d.rate) + " / h. "
+                : "") +
+            (rateFields
+              ? "Ein Wechsel von Projekt oder Person lädt die jeweiligen Sätze. Zeitangaben in lokaler Zeit."
+              : "Kosten " +
+                cash(d.cost) +
+                " / h. Beim Wechsel wird der bisherige Abschnitt gebucht.");
+        }
+        $("#project").onchange = () => {
+          const d = defaults(val("project"), val("person"));
+          $("#bill").checked = d.bill;
+          if (rateFields)
+            $("#rate").value = (
+              (old?.project === d.project ? old.rate : d.rate) / 100
+            ).toFixed(2);
+          hints();
+        };
+        $("#person").onchange = () => {
+          if (rateFields)
+            $("#cost").value = (
+              (old?.person === val("person")
+                ? old.cost
+                : person(val("person")).cost) / 100
+            ).toFixed(2);
+          hints();
+        };
+        hints();
+      }
+      function runTask(id) {
+        const t = by(state.tasks, id),
+          p = active().find((x) => x.name === t.project),
+          who = state.people.find((x) => x.name === t.assignee);
+        const given = {
+          ...defaults(p?.id, who?.id),
+          title: t.title,
+          tags: "",
+          task: id,
+        };
+        if ((t.project && !p) || (t.assignee && !who) || state.timer) {
+          editEntry("taskStart", "", given);
+          if ((t.project && !p) || (t.assignee && !who))
+            $("#err").textContent =
+              "Kein eindeutiger aktiver Treffer. Bitte Projekt und Person prüfen.";
+        } else return start(given);
+      }
+      function backup() {
+        download(
+          today() + ".json",
+          JSON.stringify({ format: BFORMAT, data: state }),
+        );
+      }
+      async function dataDialog() {
+        const k = space,
+          v = rev,
+          r = await storage(k);
+        if (k !== space || v !== rev) return;
+        modal(
+          "Daten und Sicherungen",
+          `<p>${space === "own" ? "Eigene Daten" : "Beispiele"} · ${state.entries.length} Buchungen · ${state.projects.length} Projekte · ${state.tasks.length} Aufgaben</p>
+ <small>Vollständiger Stand mit laufender Uhr. JSON-Dateien enthalten auch Kostensätze im Klartext. Bitte geschützt ablegen. Der Verlauf bleibt im Browser.</small>
+ <div class="row">${btn("backup", "Sicherung laden", "download", "main") + btn("importBackup", "Wiederherstellen")}</div>
+ <h3>Automatische Sicherungen</h3><small>Die letzten fünf Änderungen lassen sich einzeln zurückholen. Ein alter laufender Timer zählt ab seinem damaligen Start weiter.</small>
+ <div>${r.history.map((h) => `<div class="item"><div class="grow">Stand ${h.rev}<small>${new Date(h.at).toLocaleString("de-DE")} · ${h.data.entries.length} Buchungen</small></div>${btn("history", "Auswählen", "", "", h.rev)}</div>`).join("") || "<small>Noch keine früheren Stände.</small>"}</div>
+ ${btn("switchBook", space === "own" ? "Getrennte Beispiele öffnen" : "Zu eigenen Daten")}${space === "demo" ? btn("reset", "Beispiele zurücksetzen") : ""}`,
+        );
+      }
+      function previewBackup(data, version) {
+        validate(data);
+        modal(
+          "Sicherung prüfen",
+          `<p>${data.entries.length} Buchungen · ${data.projects.length} Projekte · ${data.people.length} Personen · ${data.tasks.length} Aufgaben</p><p>${data.timer ? (data.timer.paused ? "Pausierter Timer" : "Laufender Timer seit " + stamp(data.timer.start)) : "Kein aktiver Timer"}</p>
+ <strong>Überschreibt ${space === "own" ? "alle eigenen Daten" : "den Beispielbereich"} einschließlich Timer. Der aktuelle Stand kommt in den Verlauf.</strong>`,
+          () => commit(() => data, "Wiederhergestellt", resetUI),
+          "Stand ersetzen",
+        );
+        modalRev = version;
+      }
+      function previewTasks(list, version) {
+        const known = list.filter((t) => by(state.tasks, t.id)),
+          fresh = list.length - known.length;
+        modal(
+          "Aufgaben prüfen",
+          `<p>${fresh} neu · ${known.length} bekannte IDs</p>
+ ${known.length ? toggle("Bekannte Aufgaben vollständig ersetzen", "replace", false) : ""}
+ <div>${list.map((t) => `<div class="item"><div class="grow"><strong>${esc(t.title)}</strong><small>${esc(t.project)} · ${t.done ? "Erledigt" : "Offen"} · ${t.durationMinutes} min · ${by(state.tasks, t.id) ? "Bekannt" : "Neu"}</small></div></div>`).join("")}</div>`,
+          () => {
+            const replace = known.length && on("replace");
+            check(
+              fresh || replace,
+              "Keine neuen Aufgaben. Wähle Ersetzen oder brich ab.",
+            );
+            return commit(
+              (s) => {
+                for (let t of list)
+                  if (replace || !by(s.tasks, t.id)) upsert(s, "tasks", t);
+              },
+              "Aufgaben übernommen",
+              () => (view = "tasks"),
+            );
+          },
+          "Übernehmen",
+        );
+        modalRev = version;
+      }
+      function choose(kind) {
+        modal(
+          kind === "backup" ? "Sicherung öffnen" : "Aufgaben importieren",
+          `<label>JSON-Datei · ${kind === "backup" ? BFORMAT : TFORMAT}<input type="file" id="file" accept=".json,application/json"></label><small>Bis 16 MB. Vor der Übernahme erscheint eine Vorschau.</small>`,
+        );
+        const input = $("#file"),
+          version = rev;
+        input.onchange = async () => {
+          try {
+            const f = input.files[0];
+            if (!f) return;
+            check(f.size <= 16000000, "Die Datei ist größer als 16 MB.");
+            const json = JSON.parse(await f.text());
+            if (!dlg.open || input !== $("#file")) return;
+            if (kind === "backup") {
+              check(
+                json?.format === BFORMAT,
+                "Bitte eine Zeitbilanz-Sicherung wählen.",
+              );
+              previewBackup(json.data, version);
+            } else previewTasks(taskList(json), version);
+          } catch (e) {
+            fail(e);
+          } finally {
+            input.value = "";
+          }
+        };
+      }
+
+      let grant;
+      const context = () => document.modelContext ?? navigator.modelContext;
+      const toolName = "zeitbilanz_timerstatus";
+      function revoke() {
+        if (grant) {
+          grant.abort();
+          context()?.unregisterTool?.(toolName);
+          grant = null;
+        }
+      }
+      async function mcp() {
+        if (grant) revoke();
+        else {
+          const ctrl = new AbortController();
+          try {
+            await context().registerTool(
+              {
+                name: toolName,
+                description:
+                  "Zeigt ausschließlich den Zustand der Zeitbilanz-Uhr im ausgewählten Bereich an.",
+                inputSchema: {
+                  type: "object",
+                  properties: {},
+                  additionalProperties: false,
+                },
+                execute: async () => {
+                  check(!ctrl.signal.aborted, "Freigabe beendet.");
+                  return {
+                    content: [
+                      {
+                        type: "text",
+                        text: !state.timer
+                          ? "bereit"
+                          : state.timer.paused
+                            ? "pausiert"
+                            : "läuft",
+                      },
+                    ],
+                  };
+                },
+              },
+              { signal: ctrl.signal },
+            );
+            grant = ctrl;
+          } catch (e) {
+            ctrl.abort();
+            throw e;
+          }
+        }
+        help();
+      }
+      function help() {
+        modal(
+          "Zeitbilanz nutzen",
+          `<p>Starten genügt. Projekt und Beschreibung kannst du später ergänzen. Im Tätigkeitsfeld startet auch die Eingabetaste. Mit Esc schließt du Dialoge.</p>
+ <details open><summary>Zeiten & Sätze</summary><p>Pause bucht den Abschnitt. Fortsetzen, Wechseln und erneuter Start nutzen aktuelle Sätze. Stopp beendet die Uhr. Es läuft immer nur eine Uhr je Bereich. Überschneidungen derselben Person sind gesperrt.</p>
+ <p>Wähle unter Projekte die Person „Ich“, um eigene Kosten und Sollzeit einzutragen. Der Wochenbalken zeigt bis zu acht Stunden je Tag. Alle Zeiten gelten in der lokalen Zeitzone des Browsers.</p>
+ <p>${accounting} Marge = (Umsatz − Kosten) / Umsatz. Alle Beträge in EUR.</p></details>
+ <details><summary>Speicher & Offline</summary><p>${storeType === "memory" ? "Nur Arbeitsspeicher. Daten gehen beim Schließen verloren, Tabs bleiben getrennt. Bitte regelmäßig sichern und im normalen Browser öffnen." : storeType === "idb" ? "IndexedDB · Transaktionen mit Versionsprüfung." : "Lokaler Speicher mit Web Locks."} ${location.protocol === "file:" ? "Die HTML-Datei läuft direkt offline. Dateispeicher und gemeinsame Tabs hängen vom Browser ab. Für einen festen Ursprung hilft ein lokaler Server." : offline ? "Offline-Kopie bereit." : "Offline-Kopie noch nicht bestätigt. Für Offline-Nutzung die lokale index.html öffnen."}</p>
+ <p>Bleibe bei derselben Adresse im selben Browserprofil. Sichere vor Umzug und vor dem Löschen von Browserdaten. Ein Timer läuft auch beim Wechsel in den Beispielbereich weiter.</p></details>
+ <h3>WebMCP</h3><small>Optional für kompatible Browseragenten. zeitbilanz_timerstatus meldet nur „bereit“, „läuft“ oder „pausiert“. Keine Namen, Zeiten oder Geldbeträge. Freigabe gilt bis zum Widerruf, Bereichswechsel oder Neuladen.</small>
+ ${typeof context()?.registerTool === "function" ? btn("mcp", grant ? "Freigabe widerrufen" : "Timerstatus freigeben") : "<small>Browser bietet keine Werkzeugregistrierung. Der Status steht im Tagesbuch.</small>"}`,
+        );
+      }
+      function resetUI() {
+        draft = { title: "", tags: "", project: "", person: "me", bill: false };
+        day =
+          space === "demo" &&
+          !pieces(today(), today()).length &&
+          state.entries.length
+            ? key(date(state.entries[0].start))
+            : today();
+        view = "journal";
+        filter = {
+          ...month(),
+          project: "",
+          client: "",
+          team: "",
+          person: "",
+          group: "project",
+        };
+        revoke();
+      }
+      function changePeriod(from, to) {
+        filter.from = from;
+        filter.to = to;
+        draw();
+      }
+      async function action(a, id) {
+        if (busy) return;
+        if (dlg.open && a !== "close" && a !== "backup" && modalRev !== rev)
+          throw Error("Stand geändert. Bitte den Dialog erneut öffnen.");
+        switch (a) {
+          case "close":
+            dlg.close();
+            break;
+          case "view":
+            navigate(id);
+            break;
+          case "help":
+            help();
+            break;
+          case "mcp":
+            await mcp();
+            break;
+          case "data":
+            await dataDialog();
+            break;
+          case "switchBook": {
+            busy = true;
+            try {
+              await loadBook(space === "own" ? "demo" : "own");
+              resetUI();
+              dlg.close();
+              navigate("journal");
+            } finally {
+              busy = false;
+            }
+            break;
+          }
+          case "reset":
+            confirmAction(
+              "Beispiele zurücksetzen",
+              "Ersetzt alle Beispiele inklusive Timer. Deine eigenen Daten bleiben erhalten.",
+              () => commit(() => example(), "Beispiele erneuert", resetUI),
+              "Zurücksetzen",
+            );
+            break;
+          case "start":
+            return start(draft);
+          case "pause":
+            return commit((s) => settle(s, true), "Abschnitt gebucht");
+          case "stop":
+            return commit((s) => settle(s), "Timer beendet");
+          case "resume":
+            return start(state.timer);
+          case "discard":
+            confirmAction(
+              "Timer verwerfen",
+              "Nur der laufende oder pausierte Timer wird entfernt. Abgeschlossene Buchungen bleiben erhalten.",
+              () =>
+                commit((s) => {
+                  s.timer = null;
+                }, "Timer entfernt"),
+              "Verwerfen",
+            );
+            break;
+          case "repeat": {
+            const t = by(state.entries, id);
+            if (state.timer) {
+              confirmAction(
+                "Tätigkeit wechseln",
+                "Aktuellen Abschnitt beenden und „" +
+                  t.title +
+                  "“ zu aktuellen Sätzen starten?",
+                () => start(t),
+                "Wechseln",
+              );
+              break;
+            }
+            return start(t);
+          }
+          case "manual":
+          case "adjust":
+          case "change":
+            editEntry(a);
+            break;
+          case "editEntry":
+            editEntry("manual", id);
+            break;
+          case "details":
+            modal(
+              "Person und Tags",
+              personSelect(draft.person) +
+                field(
+                  "Tags, mit Komma trennen",
+                  "tags",
+                  draft.tags,
+                  'maxlength="500"',
+                ),
+              () => {
+                draft.person = val("person");
+                draft.tags = read("tags");
+                dlg.close();
+                draw();
+              },
+              "Übernehmen",
+            );
+            break;
+          case "today":
+          case "prev":
+          case "next":
+          case "day": {
+            const d =
+              a === "day"
+                ? id
+                : a === "today"
+                  ? today()
+                  : shift(day, a === "prev" ? -7 : 7);
+            check(isDate(d), "Datum außerhalb von 1900–2099.");
+            day = d;
+            draw();
+            break;
+          }
+          case "quickProject":
+            master("projects", "", true);
+            break;
+          case "project":
+            master("projects", id);
+            break;
+          case "client":
+            master("clients", id);
+            break;
+          case "person":
+            master("people", id);
+            break;
+          case "delete": {
+            const k = id.split("/")[0],
+              target = id.slice(k.length + 1);
+            check(!relation(k, target));
+            confirmAction(
+              "Eintrag löschen",
+              "„" +
+                (by(state[k], target).name || by(state[k], target).title) +
+                "“ entfernen? Bei Festpreisen kann sich die Umsatzzuordnung verschieben.",
+              () =>
+                commit((s) => {
+                  s[k] = s[k].filter((x) => x.id !== target);
+                }, "Gelöscht"),
+              "Löschen",
+            );
+            break;
+          }
+          case "dailyReport":
+            filter = {
+              from: day,
+              to: day,
+              group: "project",
+              client: "",
+              team: "",
+              person: "",
+              project: "",
+            };
+            navigate("report");
+            break;
+          case "projectReport": {
+            const dates = state.entries
+              .filter((x) => x.project === id)
+              .flatMap((x) => [key(date(x.start)), key(date(x.end - 1))])
+              .sort();
+            filter = {
+              from: dates[0] || today(),
+              to: dates.at(-1) || today(),
+              group: "project",
+              project: id,
+              client: "",
+              team: "",
+              person: "",
+            };
+            navigate("report");
+            break;
+          }
+          case "clearFilters":
+            filter = {
+              ...month(),
+              group: "project",
+              project: "",
+              client: "",
+              team: "",
+              person: "",
+            };
+            draw();
+            break;
+          case "periodDay":
+            changePeriod(today(), today());
+            break;
+          case "periodWeek":
+            changePeriod(monday(today()), shift(monday(today()), 6));
+            break;
+          case "periodMonth":
+            changePeriod(month().from, month().to);
+            break;
+          case "print":
+            window.print();
+            break;
+          case "csv":
+            csv();
+            break;
+          case "task":
+            editTask(id);
+            break;
+          case "done":
+            return commit((s) => {
+              const t = by(s.tasks, id);
+              t.done = !t.done;
+            }, "Aufgabenstatus gespeichert");
+          case "taskStart":
+            return runTask(id);
+          case "exportTasks":
+            modal(
+              "Aufgaben exportieren",
+              `<p>arbeitsschritte/1 · ${state.tasks.length} Aufgaben mit stabilen IDs und Status, ohne Buchungen oder Sätze.</p><div>${state.tasks.map((t) => `<p>${t.done ? "✓" : "○"} ${esc(t.title)}</p>`).join("")}</div>`,
+              () => {
+                download(
+                  "Aufgaben.json",
+                  JSON.stringify({ format: TFORMAT, tasks: state.tasks }),
+                );
+                dlg.close();
+              },
+              "JSON herunterladen",
+            );
+            break;
+          case "importTasks":
+            choose("tasks");
+            break;
+          case "backup":
+            backup();
+            break;
+          case "importBackup":
+            choose("backup");
+            break;
+          case "history": {
+            const v = rev,
+              r = await storage(space);
+            check(
+              dlg.open && v === rev && r.rev === v,
+              "Stand geändert. Bitte erneut öffnen.",
+            );
+            previewBackup(r.history.find((h) => h.rev === Number(id)).data, v);
+            break;
+          }
+        }
+      }
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-act]");
+        if (!b) return;
+        $("#warning").textContent = "";
+        action(b.dataset.act, b.dataset.id).catch(fail);
+      });
+      dlg.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          check(modalRev === rev, "Konflikt. Bitte Dialog erneut öffnen.");
+          await submitAction?.();
+        } catch (err) {
+          fail(err);
+        }
+      });
+      document.addEventListener("input", (e) => {
+        if (e.target.id === "what") draft.title = e.target.value;
+      });
+      document.addEventListener("keydown", (e) => {
+        if (
+          e.key === "Enter" &&
+          e.target.id === "what" &&
+          !e.isComposing &&
+          !e.repeat
+        )
+          action("start", "").catch(fail);
+      });
+      document.addEventListener("change", (e) => {
+        const { id, value } = e.target;
+        if (id === "target") {
+          draft.project = value;
+          draft.bill = !!proj(value)?.bill;
+          $("#billable").checked = draft.bill;
+        }
+        if (id === "billable") draft.bill = e.target.checked;
+        if (id === "day") {
+          if (isDate(value)) day = value;
+          draw();
+        }
+        if (e.target.closest(".filters")) {
+          const k = id.slice(1);
+          if (k === "from" || k === "to") {
+            if (!isDate(value)) {
+              draw();
+              return;
+            }
+            if (k === "from" && value > filter.to) filter.to = value;
+            if (k === "to" && value < filter.from) filter.from = value;
+          }
+          filter[k] = value;
+          draw();
+        }
+      });
+      async function launch() {
+        check(
+          typeof crypto.randomUUID === "function" &&
+            typeof structuredClone === "function" &&
+            typeof dlg.showModal === "function",
+          "Aktuellen Browser mit sicherem Ursprung verwenden. Öffne die Datei direkt oder über localhost.",
+        );
+        await initStore();
+        await loadBook("own");
+        draw();
+        if (storeType === "memory")
+          $("#warning").textContent =
+            "Speicher nicht verfügbar. Nur dieser Tab, kein Schutz bei Neustart. Vor dem Schließen sichern.";
+        setInterval(() => {
+          tick();
+          sync();
+        }, 1000);
+        window.addEventListener("focus", sync);
+        document.addEventListener("visibilitychange", sync);
+        window.addEventListener("pageshow", sync);
+        window.addEventListener("pagehide", revoke);
+        if (location.protocol !== "file:" && "serviceWorker" in navigator) {
+          try {
+            await navigator.serviceWorker.register("./sw.js");
+            await navigator.serviceWorker.ready;
+            offline = true;
+          } catch {}
+        }
+      }
+      launch().catch((e) => {
+        main.textContent =
+          "Start fehlgeschlagen. Prüfe lokale Speicherrechte und Browser-Version.";
+        fail(e);
+      });
+    </script>
+  </body>
+</html>
